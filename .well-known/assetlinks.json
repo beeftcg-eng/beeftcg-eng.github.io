@@ -1,9 +1,23 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.beeftcg.deckbuilder",
+      "sha256_cert_fingerprints": [
+        "25:F1:FD:3B:90:CD:00:76:55:10:E2:D3:59:27:CB:1C:60:33:9F:41:06:DE:5E:BF:68:E0:73:AA:34:24:34:09"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.beeftcg.riftpoints",
       "sha256_cert_fingerprints": [
         "25:F1:FD:3B:90:CD:00:76:55:10:E2:D3:59:27:CB:1C:60:33:9F:41:06:DE:5E:BF:68:E0:73:AA:34:24:34:09"
       ]
