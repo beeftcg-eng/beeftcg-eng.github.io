@@ -755,6 +755,8 @@ $('#menuDlg').addEventListener('close', () => {
 // Keep the screen on during a game (the browser drops the lock when the app is hidden).
 let wakeLock = null
 async function keepAwake() {
+  // Older Android WebViews have no wake lock, so the Android app keeps the screen on itself.
+  if (window.RiftPointsApp) return window.RiftPointsApp.keepAwake(!!s.awake)
   if (!s.awake) {
     wakeLock?.release().catch(() => {})
     wakeLock = null
