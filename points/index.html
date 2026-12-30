@@ -128,7 +128,27 @@
     <label class="check"><input id="xpIn" type="checkbox"> XP counter (Unleashed: Hunt, Level)</label>
     <label class="check"><input id="buzzIn" type="checkbox"> Buzz on tap</label>
     <label class="check"><input id="awakeIn" type="checkbox"> Keep the screen on</label>
+    <button type="button" id="colorsBtn" class="wide">🎨 Colors</button>
     <button type="button" id="installHelpBtn" class="install-help">⬇ Install on this phone</button>
+    <div class="row">
+      <button value="close" class="primary">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="colorsDlg" class="colors-dlg">
+  <form method="dialog">
+    <h2>🎨 Colors</h2>
+    <div class="presets" id="presets"></div>
+    <div class="picks">
+      <label>Your side <input id="meColor" type="color"></label>
+      <label>Opponent <input id="themColor" type="color"></label>
+      <label>Background <input id="bgColor" type="color"></label>
+    </div>
+    <button type="button" id="randomColorsBtn" class="wide">🎲 Random colors</button>
+    <label class="check"><input id="dynGameIn" type="checkbox"> New colors every game</label>
+    <label class="check"><input id="dynOpenIn" type="checkbox"> New colors when I open the app</label>
+    <p class="small-note" id="dynNote" hidden>Colors you pick here stay until the next change.</p>
     <div class="row">
       <button value="close" class="primary">Done</button>
     </div>

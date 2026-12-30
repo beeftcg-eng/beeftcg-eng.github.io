@@ -9,14 +9,16 @@
 //   (who: 'them' is only honoured on the table code, whose state carries both: true)
 import { Relay, channelName } from './relay.js'
 import { loadRules, searchHtml } from './rulesearch.js'
+import { CLASSIC, PRESETS, clean, cssVars, randomColors, same } from './colors.js'
 
 const $ = (s) => document.querySelector(s)
 const STORE = 'riftbound-points-v1'
 const CODE_RE = /^[A-HJ-NP-Z2-9]{4,8}$/ // the alphabet Riftcast uses: no 0/O/1/I/L
 
-const defaults = { me: 0, them: 0, meXp: 0, themXp: 0, xpOn: true, meName: '', themName: '', win: 8, flip: true, buzz: true, awake: true, code: null, log: [] }
+const defaults = { me: 0, them: 0, meXp: 0, themXp: 0, xpOn: true, meName: '', themName: '', win: 8, flip: true, buzz: true, awake: true, colors: CLASSIC, dynGame: false, dynOpen: false, code: null, log: [] }
 let s = { ...defaults, ...load() }
 if (!Array.isArray(s.log)) s.log = []
+s.colors = clean(s.colors)
 let stream = null // last scoreboard from the stream while linked
 let relay = null
 let ch = null
@@ -322,7 +324,7 @@ function setWon(who, isWon) {
 function confetti(side) {
   if (calm.matches) return
   const r = side.getBoundingClientRect()
-  const colors = ['#f4d58d', '#ffe9a8', '#8cc2ff', '#ffab88', '#c39bff', '#7ee787']
+  const colors = ['#f4d58d', '#ffe9a8', s.colors.me, s.colors.them, '#c39bff', '#7ee787']
   for (let i = 0; i < 70; i++) {
     const c = document.createElement('i')
     c.className = 'confetti'
@@ -537,6 +539,7 @@ $('#resetBtn').addEventListener('click', (e) => {
     if (hadXp.me) sendXp('me')
     if (hadXp.them) sendXp('them')
   } else if (linked() && hadXp.me) sendXp('me')
+  newGameColors()
   save()
   render()
 })
@@ -631,6 +634,13 @@ function onMessage(event, p) {
     if (!first) addLog('them', 'xpstream', s.themXp, sx(p.them.xp))
     s.themXp = sx(p.them.xp)
   }
+  // The organiser started the next game: both scores are back to 0 (not just one point taken back).
+  const total = s.me + scoreOf('them')
+  if (total) gamePeak = Math.max(gamePeak, total)
+  else {
+    if (gamePeak > 1) newGameColors()
+    gamePeak = 0
+  }
   if (first) toast(p.both ? `Linked: keeping score for ${p.me.name || 'both players'} vs ${p.them.name || ''}`.trim() : `Linked: you are ${p.me.name || 'on stream'}`)
   save()
   render()
@@ -669,6 +679,53 @@ $('#linkForm').addEventListener('submit', (e) => {
 })
 
 $('#unlinkBtn').addEventListener('click', () => unlink())
+
+// ---- Colors ----
+
+let gamePeak = 0 // the most points on the board this game, as the stream tells it
+let hiddenAt = 0
+
+function applyColors() {
+  const vars = cssVars(s.colors), root = document.documentElement
+  root.removeAttribute('style')
+  for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v)
+  root.style.colorScheme = vars['--pts'] === '#000000' ? 'light' : ''
+  $('meta[name=theme-color]').content = s.colors.bg
+  for (const k of ['me', 'them', 'bg']) $(`#${k}Color`).value = s.colors[k]
+  $('#presets').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', same(PRESETS[i], s.colors)))
+}
+function setColors(c) {
+  s.colors = clean(c)
+  save()
+  applyColors()
+}
+function newGameColors() {
+  gamePeak = 0
+  if (s.dynGame) setColors(randomColors(s.colors))
+}
+
+$('#presets').innerHTML = PRESETS.map((p) => `<button type="button"><i style="--y:${p.me};--o:${p.them};--b:${p.bg}"></i>${esc(p.name)}</button>`).join('')
+$('#presets').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => setColors(PRESETS[i])))
+for (const k of ['me', 'them', 'bg']) $(`#${k}Color`).addEventListener('input', (e) => setColors({ ...s.colors, [k]: e.target.value }))
+$('#randomColorsBtn').addEventListener('click', () => setColors(randomColors(s.colors)))
+$('#colorsBtn').addEventListener('click', () => {
+  $('#menuDlg').close()
+  $('#dynGameIn').checked = s.dynGame
+  $('#dynOpenIn').checked = s.dynOpen
+  $('#dynNote').hidden = !s.dynGame && !s.dynOpen
+  $('#colorsDlg').showModal()
+})
+for (const k of ['dynGame', 'dynOpen']) $(`#${k}In`).addEventListener('change', (e) => {
+  s[k] = e.target.checked
+  $('#dynNote').hidden = !s.dynGame && !s.dynOpen
+  save()
+})
+// Phones keep the app loaded in the background, so coming back later counts as opening it too, but
+// never in the middle of a game (the screen may just have locked).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') hiddenAt = Date.now()
+  else if (s.dynOpen && hiddenAt && Date.now() - hiddenAt > 5 * 60_000 && !s.me && !scoreOf('them')) setColors(randomColors(s.colors))
+})
 
 // ---- Settings ----
 
@@ -726,6 +783,8 @@ window.addEventListener('hashchange', codeFromHash)
 window.addEventListener('online', render)
 window.addEventListener('offline', render)
 
+if (s.dynOpen) s.colors = randomColors(s.colors)
+setColors(s.colors)
 if (s.code) link(s.code)
 codeFromHash()
 render()
